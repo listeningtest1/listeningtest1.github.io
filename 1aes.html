@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening Test 1 1AES</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one narrow column, one card per part, big tap targets for phones */
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --fg:#17202b; --muted:#5b6675; --line:#d9dee6;
+  --accent:#1f5fae; --accent-fg:#ffffff; --done:#8a94a3; --ok:#1d7a4a;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#11161d;--card:#1a212b;--fg:#e8edf3;--muted:#9aa6b6;--line:#2c3644;--accent:#5b9be6;--accent-fg:#0b1220;--done:#5d6878;--ok:#5cc28b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161d;--card:#1a212b;--fg:#e8edf3;--muted:#9aa6b6;--line:#2c3644;--accent:#5b9be6;--accent-fg:#0b1220;--done:#5d6878;--ok:#5cc28b;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.4rem;margin:0;text-wrap:balance}
+.lead{margin:0;color:var(--muted)}
+.tabs{display:flex;gap:8px}
+.tabs a{flex:1;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:600;background:var(--card)}
+.tabs a[aria-current="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.part{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.part h2{font-size:1rem;margin:0}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:12px 18px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-fg);cursor:pointer;min-width:150px}
+button:disabled{background:var(--done);cursor:not-allowed}
+button:focus-visible,.tabs a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.count{font-variant-numeric:tabular-nums;color:var(--muted)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok)}
+.note{font-size:.9rem;color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <h1>Listening Test 1 – 1AES</h1>
+  <p class="lead">Use your headphones. Each part can be played <strong>twice</strong>. You cannot pause or go back.</p>
+  <div id="list"></div>
+  <p class="note">Do not reload the page and do not open it in another browser: your teacher can see how many times you listened.</p>
+</div>
+
+<script>
+const PARTS=["Part 1 – conversation between friends","Part 2 – supermarket announcements","Part 3 – group discussion","Part 4 – radio programme","Part 5 – airport announcements","Part 6 – interview"];
+const MAX=2;
+const store={get(k){try{return parseInt(localStorage.getItem(k)||"0",10)}catch(e){return window.__m?.[k]||0}},set(k,v){try{localStorage.setItem(k,String(v))}catch(e){(window.__m=window.__m||{})[k]=v}}};
+let current=null;
+function render(){
+  const cls="1aes";
+    const list=document.getElementById("list"); list.innerHTML="";
+  list.style.display="flex";list.style.flexDirection="column";list.style.gap="12px";
+  PARTS.forEach((name,i)=>{
+    const key=`lt1-${cls}-p${i+1}`;
+    const box=document.createElement("section"); box.className="part";
+    box.innerHTML=`<h2>${name}</h2><div class="row"><button id="b-${key}"></button><span class="count" id="c-${key}"></span></div><div class="bar"><i id="p-${key}"></i></div>`;
+    list.appendChild(box);
+    const btn=box.querySelector("button"), cnt=box.querySelector(".count"), bar=box.querySelector(".bar i");
+    const audio=new Audio(`${cls}-part${i+1}.mp4`); audio.preload="none";
+    const show=()=>{const n=store.get(key);cnt.textContent=`Plays used: ${n} of ${MAX}`;btn.textContent=n>=MAX?"No plays left":(n===0?"▶ Play (1st time)":"▶ Play (2nd time)");btn.disabled=n>=MAX||(current&&current!==audio);};
+    btn.addEventListener("click",()=>{
+      const n=store.get(key); if(n>=MAX||current) return;
+      store.set(key,n+1); current=audio; audio.currentTime=0;
+      audio.play().catch(()=>{store.set(key,n);current=null;show();});
+      document.querySelectorAll("button").forEach(b=>b.disabled=true);
+      btn.textContent="Playing…";
+    });
+    audio.addEventListener("timeupdate",()=>{if(audio.duration)bar.style.width=(100*audio.currentTime/audio.duration)+"%";});
+    audio.addEventListener("ended",()=>{current=null;bar.style.width="0";render();});
+    audio.addEventListener("seeking",()=>{if(Math.abs(audio.currentTime-(audio._last||0))>1)audio.currentTime=audio._last||0;});
+    audio.addEventListener("timeupdate",()=>{audio._last=audio.currentTime;});
+    show();
+  });
+}
+render();
+</script>
+</html>
